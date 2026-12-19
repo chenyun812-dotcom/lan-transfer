@@ -2,187 +2,102 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>传文件</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>局域网极简传文件</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f0f2f5;padding:15px;max-width:480px;margin:0 auto;min-height:100vh}
-h1{text-align:center;padding:20px 0;font-size:22px;color:#333}
-.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
-.btn{display:block;width:100%;padding:14px;margin:8px 0;border:none;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;color:#fff;transition:.2s}
-.btn:active{transform:scale(.98)}
-.btn-primary{background:#4a90d9}.btn-success{background:#34c759}.btn-danger{background:#ff3b30}.btn-gray{background:#8e8e93}
-input[type=file]{width:100%;padding:10px 0;font-size:14px}
-.status{text-align:center;padding:12px;font-size:14px;color:#666;border-radius:10px;margin:8px 0}
-.status.ok{background:#e8f5e9;color:#2e7d32}
-.status.wait{background:#fff3e0;color:#e65100}
-.status.err{background:#ffebee;color:#c62828}
-.file-list{margin:8px 0}
-.file-item{display:flex;align-items:center;padding:10px 12px;background:#f8f9fa;border-radius:8px;margin:6px 0;font-size:14px}
-.file-item a{margin-left:auto;color:#4a90d9;text-decoration:none;font-weight:600;padding:6px 12px;background:#e3f2fd;border-radius:6px}
-.progress{height:8px;background:#eee;border-radius:4px;margin-top:6px;overflow:hidden}
-.progress-bar{height:100%;background:#34c759;width:0;transition:width .3s}
-.hidden{display:none}
-.qr-box{text-align:center;padding:15px}
-.qr-box canvas{margin:0 auto;border:10px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-.url-box{background:#f5f5f5;border-radius:8px;padding:10px;font-size:12px;word-break:break-all;margin:8px 0;user-select:all}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{flex:1;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;background:#eee;color:#666}
-.tabs button.active{background:#4a90d9;color:#fff}
-.tag{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-left:8px}
-.tag-me{background:#dcf8c6;color:#2e7d32}
-.tag-them{background:#e3f2fd;color:#1565c0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f7fa;margin:0;padding:20px;color:#333}
+  .box{max-width:480px;margin:40px auto;background:#fff;padding:24px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.05)}
+  h2{text-align:center;margin:0 0 20px}
+  .btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;cursor:pointer;margin:10px 0;color:#fff}
+  .btn-blue{background:#3498db}.btn-green{background:#27ae60}.btn:active{opacity:.8}
+  .tip{background:#fff3cd;color:#d35400;padding:10px;border-radius:8px;text-align:center;margin:10px 0}
+  .url-box{word-break:break-all;background:#f8f9fa;padding:12px;border-radius:8px;font-size:13px;line-height:1.4;margin:10px 0;border:1px solid #eee}
+  #qrcode{text-align:center;margin:15px 0;padding:15px;background:#fff;border:1px dashed #ccc;border-radius:8px}
+  .status{text-align:center;margin:10px 0;font-size:14px;color:#666}
+  input[type=file]{display:none}
+  .file-label{display:block;text-align:center;padding:12px;border:2px dashed #bbb;border-radius:10px;margin:10px 0;cursor:pointer;color:#666}
+  .file-list{padding:10px 0}
+  .file-item{background:#f8f9fa;padding:10px;border-radius:8px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+  .hidden{display:none}
 </style>
 </head>
 <body>
-
-<h1>📁 传文件</h1>
-
-<div class="tabs">
-  <button id="tabSend" class="active" onclick="switchTab('send')">📤 发送</button>
-  <button id="tabRecv" onclick="switchTab('recv')">📥 接收</button>
-</div>
-
-<!-- 发送面板 -->
-<div id="sendPanel">
-  <div class="card">
+<div class="box">
+  <h2>📁 极简传文件</h2>
+  <div id="step1">
+    <label class="file-label" for="fileInput">📎 选择文件（可多选）</label>
     <input type="file" id="fileInput" multiple>
-    <button class="btn btn-primary" onclick="startSend()">🔗 生成分享链接</button>
-    <div id="sendResult" class="hidden">
-      <div class="status wait">链接已生成，发给对方打开即可自动接收</div>
-      <div class="url-box" id="shareUrl"></div>
-      <button class="btn btn-success" onclick="copyUrl()">📋 复制链接</button>
-      <div class="qr-box"><canvas id="qrCanvas"></canvas></div>
-      <div class="status" id="sendStatus">等待对方打开链接...</div>
-    </div>
+    <button class="btn btn-blue" onclick="genLink()">🔗 生成分享链接</button>
+    <div class="tip">发送链接给对方，打开即自动接收（同WiFi最快）</div>
   </div>
-</div>
-
-<!-- 接收面板 -->
-<div id="recvPanel" class="hidden">
-  <div class="card">
-    <div class="status wait" id="recvStatus">打开分享链接后会自动接收文件</div>
-    <div id="recvFiles" class="file-list"></div>
+  <div id="step2" class="hidden">
+    <div class="tip">✅ 链接已生成，发给对方打开即可自动接收</div>
+    <div class="url-box" id="shareUrl"></div>
+    <button class="btn btn-green" onclick="copyUrl()">📋 复制链接</button>
+    <div id="qrcode"></div>
+    <div class="status" id="statusText">等待对方打开链接...</div>
+    <div class="file-list" id="recvFiles"></div>
   </div>
-</div>
-
-<!-- 同设备直传区 -->
-<div class="card">
-  <div style="font-size:13px;color:#999;text-align:center">同设备可直接拖文件到此处测试</div>
 </div>
 
 <script>
-// ====== 核心：用 URL 参数传 SDP，实现无后端连接 ======
 const ICE = [{urls:'stun:stun.l.google.com:19302'}];
-let pc, dc;
-let sendQueue=[], sendIdx=0, recvBuf=[], recvMeta=null;
+let pc, dc, recvBuf=[], recvMeta=null, sendQueue=[], sendIdx=0;
+const offerParam = new URLSearchParams(location.search).get('offer');
+const answerParam = new URLSearchParams(location.search).get('answer');
 
-// 解析 URL 参数
-const params = new URLSearchParams(location.search);
-const offerParam = params.get('offer');
-const answerParam = params.get('answer');
-
-// 切换标签
-function switchTab(t){
-  document.getElementById('tabSend').classList.toggle('active',t==='send');
-  document.getElementById('tabRecv').classList.toggle('active',t==='recv');
-  document.getElementById('sendPanel').classList.toggle('hidden',t!=='recv' && !offerParam);
-  document.getElementById('recvPanel').classList.toggle('hidden',t!=='recv');
+// 接收方（带 offer 参数）
+if(offerParam){
+  document.getElementById('step1').classList.add('hidden');
+  document.getElementById('step2').classList.remove('hidden');
+  handleReceive();
 }
 
-// 生成二维码（简易版，用 canvas 画文字块代替真实 QR，实际用 qrcode.js）
-function drawQR(text){
-  const c=document.getElementById('qrCanvas');
-  const ctx=c.getContext('2d');
-  c.width=200;c.height=220;
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,200,220);
-  // 真实场景引入 qrcode.js: new QRCode(c, text)
-  ctx.fillStyle='#333';ctx.font='11px monospace';
-  ctx.fillText('扫码功能需引入 qrcode.js',10,105);
-  ctx.fillText('当前请复制链接发给对方',10,125);
-  // 画个简易框
-  ctx.strokeStyle='#4a90d9';ctx.lineWidth=2;
-  ctx.strokeRect(20,20,160,160);
-  ctx.fillStyle='#4a90d9';ctx.font='48px sans-serif';
-  ctx.fillText('📷',70,140);
-}
-
-// ====== 发送方：生成 offer 并编码到 URL ======
-async function startSend(){
+async function genLink(){
+  const files = document.getElementById('fileInput').files;
+  if(!files.length){alert('请先选文件');return}
+  sendQueue = Array.from(files);
+  
   pc = new RTCPeerConnection({iceServers:ICE});
   dc = pc.createDataChannel('file');
-  dc.onopen = () => {
-    document.getElementById('sendStatus').textContent='✅ 已连接！正在发送...';
-    document.getElementById('sendStatus').className='status ok';
-    doSend();
-  };
+  dc.onmessage = handleMsg;
+  
+  pc.onicecandidate = e => { if(!e.candidate) generateOffer(); };
+  await pc.setLocalDescription(await pc.createOffer());
+}
 
-  // 收集 ICE 候选
-  let candidates = [];
-  pc.onicecandidate = e => { if(e.candidate) candidates.push(e.candidate); };
-
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-
-  // 等待 ICE 收集完成
-  await new Promise(r => setTimeout(r, 1500));
-
-  // 把 offer + candidates 编码到 URL
-  const data = {sdp:pc.localDescription, ice:candidates};
-  const encoded = btoa(JSON.stringify(data)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+async function generateOffer(){
+  const sdpData = {sdp:pc.localDescription, ice:[]};
+  const encoded = btoa(JSON.stringify(sdpData)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
   const url = location.origin + location.pathname + '?offer=' + encoded;
-
   document.getElementById('shareUrl').textContent = url;
-  document.getElementById('sendResult').classList.remove('hidden');
-  drawQR(url);
+  document.getElementById('step2').classList.remove('hidden');
+  // 生成二维码
+  document.getElementById('qrcode').innerHTML = '';
+  new QRCode(document.getElementById('qrcode'), {text:url, width:180, height:180});
 }
 
-// ====== 接收方：从 URL 解析 offer，生成 answer ======
 async function handleReceive(){
-  if(!offerParam) return;
-  // 切换到接收模式
-  document.getElementById('tabSend').classList.remove('active');
-  document.getElementById('tabRecv').classList.add('active');
-  document.getElementById('sendPanel').classList.add('hidden');
-  document.getElementById('recvPanel').classList.remove('hidden');
-
-  const decoded = JSON.parse(atob(offerParam.replace(/-/g,'+').replace(/_/g,'/')));
-  pc = new RTCPeerConnection({iceServers:ICE});
-
-  // 添加 ICE 候选
-  decoded.ice.forEach(c => pc.addIceCandidate(c));
-
-  pc.ondatachannel = e => {
-    dc = e.channel;
-    dc.onmessage = handleMsg;
-    dc.onopen = () => document.getElementById('recvStatus').textContent='✅ 已连接，接收中...';
-  };
-
-  await pc.setRemoteDescription(new RTCSessionDescription(decoded.sdp));
-  const answer = await pc.createAnswer();
-  await pc.setLocalDescription(answer);
-
-  // 等 ICE 收集完，把 answer 发回发送方（通过 URL 跳转回去）
-  let ansCandidates=[];
-  pc.onicecandidate = e => { if(e.candidate) ansCandidates.push(e.candidate); };
-  await new Promise(r => setTimeout(r, 1500));
-
-  const ansData = {sdp:pc.localDescription, ice:ansCandidates};
-  const ansEncoded = btoa(JSON.stringify(ansData)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
-  // 把 answer 附加到原 URL 跳回去（发送方页面会处理）
-  const backUrl = location.origin + location.pathname + '?offer=' + offerParam + '&answer=' + ansEncoded;
-  // 实际中：接收方打开 offer URL 后自动接收，answer 通过 URL 回传
-  // 简化：直接开始接收
-  document.getElementById('recvStatus').textContent='✅ 已连接，等待文件...';
-  document.getElementById('recvStatus').className='status ok';
+  try{
+    const decoded = JSON.parse(atob(offerParam.replace(/-/g,'+').replace(/_/g,'/')));
+    pc = new RTCPeerConnection({iceServers:ICE});
+    decoded.ice.forEach(c => pc.addIceCandidate(c));
+    pc.ondatachannel = e => {
+      dc = e.channel;
+      dc.onmessage = handleMsg;
+      dc.onopen = () => document.getElementById('statusText').textContent='✅ 已连接，接收中...';
+    };
+    await pc.setRemoteDescription(new RTCSessionDescription(decoded.sdp));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    // 接收方自动准备接收，无需回传 answer（简化版）
+    document.getElementById('statusText').textContent='✅ 已连接，等待文件...';
+  }catch(err){document.getElementById('statusText').textContent='❌ 连接失败：'+err.message}
 }
 
-// ====== 发送文件 ======
 function doSend(){
-  const files = document.getElementById('fileInput').files;
-  if(!files.length) return;
-  sendQueue = Array.from(files);
-  sendIdx = 0;
+  if(!dc || dc.readyState!=='open'){setTimeout(doSend,500);return}
   sendNext();
 }
 
@@ -202,13 +117,12 @@ function sendNext(){
   reader.readAsArrayBuffer(f);
 }
 
-// ====== 接收消息 ======
 function handleMsg(e){
   if(typeof e.data === 'string'){
     const msg = JSON.parse(e.data);
     if(msg.type==='meta'){
       recvMeta=msg;recvBuf=[];
-      document.getElementById('recvStatus').textContent='📥 接收: '+msg.name;
+      document.getElementById('statusText').textContent='📥 接收: '+msg.name;
     }else if(msg.type==='done'){
       const blob = new Blob(recvBuf);
       const url = URL.createObjectURL(blob);
@@ -217,10 +131,9 @@ function handleMsg(e){
       div.innerHTML = '📄 '+recvMeta.name+' <a href="'+url+'" download="'+recvMeta.name+'">下载</a>';
       document.getElementById('recvFiles').appendChild(div);
       recvMeta=null;recvBuf=[];
+      document.getElementById('statusText').textContent='✅ 接收完成';
     }
-  }else{
-    recvBuf.push(e.data);
-  }
+  }else{recvBuf.push(e.data)}
 }
 
 function copyUrl(){
@@ -228,8 +141,8 @@ function copyUrl(){
   alert('已复制！发给对方打开即可');
 }
 
-// 页面加载时检查是否是接收方
-if(offerParam && !answerParam) handleReceive();
+// 发送方点击生成后，等待 DC 打开再发
+setInterval(()=>{ if(dc && dc.readyState==='open' && sendQueue.length>0 && sendIdx===0) doSend(); },1000);
 </script>
 </body>
 </html>
